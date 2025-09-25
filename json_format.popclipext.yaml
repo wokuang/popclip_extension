@@ -1,0 +1,67 @@
+#popclip JSON Format modify from djonathan.com by bruce wang
+name: JSON Format
+icon: iconify:bi:filetype-json
+applescript: |
+  on run
+    set theText to "{popclip text}"
+    
+    try
+      -- 使用 JavaScript 來處理 JSON 解析和格式化
+      set jsScript to "
+        function processJSON(text) {
+          try {
+            var parsed = JSON.parse(text);
+            
+            // 檢查是否有 Message 欄位且為字串
+            if (parsed.Message && typeof parsed.Message === 'string') {
+              try {
+                // 嘗試將 Message 欄位解析為 JSON
+                parsed.Message = JSON.parse(parsed.Message);
+              } catch (e) {
+                // 如果 Message 不是有效的 JSON，保持原樣
+              }
+            }
+            
+            // 格式化整個物件
+            return JSON.stringify(parsed, null, 4);
+            
+          } catch (e) {
+            return 'Error: Invalid JSON format';
+          }
+        }
+        
+        processJSON('" & my escapeForJS(theText) & "');
+      "
+      
+      set formattedJSON to do shell script "osascript -l JavaScript -e " & quoted form of jsScript
+      
+      -- 開啟 TextEdit 並建立新文件
+      tell application "TextEdit"
+        activate
+        set newDoc to make new document
+        set text of newDoc to formattedJSON
+      end tell
+      
+    on error errMsg
+      display notification "JSON Format Error: " & errMsg
+    end try
+  end run
+  
+  -- 轉義字串中的特殊字元以便在 JavaScript 中使用
+  on escapeForJS(theString)
+    set theString to my replaceText(theString, "\\", "\\\\")
+    set theString to my replaceText(theString, "\"", "\\\"")
+    set theString to my replaceText(theString, return, "\\n")
+    set theString to my replaceText(theString, linefeed, "\\n")
+    return theString
+  end escapeForJS
+  
+  -- 字串替換函數
+  on replaceText(theString, oldText, newText)
+    set AppleScript's text item delimiters to oldText
+    set textItems to text items of theString
+    set AppleScript's text item delimiters to newText
+    set theString to textItems as string
+    set AppleScript's text item delimiters to ""
+    return theString
+  end replaceText
